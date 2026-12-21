@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BD Voter Search — Static Client</title>
+  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f9fafb;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --accent: #111827;
+      --accent-text: #ffffff;
+      --badge-bg: #111827;
+      --badge-text: #ffffff;
+      --danger: #dc2626;
+      --ok: #15803d;
+    }
+    [data-theme="dark"] {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-2: #1f242d;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2e3440;
+      --accent: #e5e7eb;
+      --accent-text: #111827;
+      --badge-bg: #262c36;
+      --badge-text: #f9fafb;
+      --danger: #f87171;
+      --ok: #4ade80;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .capsule-badge {
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .theme-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .theme-btn:hover { opacity: 0.85; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--text);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 1px solid var(--accent);
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-bar {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 12px;
+      min-height: 20px;
+    }
+    .status-bar.error { color: var(--danger); }
+    .status-bar.ok { color: var(--ok); }
+
+    .settings-toggle {
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: underline;
+      margin-left: auto;
+    }
+
+    .advanced-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: none;
+    }
+    .advanced-box.open { display: block; }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .voter-name {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .voter-name-en {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .vno-tag {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 6px 14px;
+      font-size: 13.5px;
+    }
+
+    .info-item span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    pre.json-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 12px;
+      max-height: 450px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-wrap">
+        <span class="capsule-badge">BD VOTER SEARCH</span>
+        <span class="subtitle" id="metaInfo">জেলা সিলেক্ট করে সার্চ করুন</span>
+      </div>
+      <button class="theme-btn" id="themeBtn">ডার্ক মোড</button>
+    </header>
+
+    <div class="panel">
+      <div class="grid">
+        <div>
+          <label for="districtSelect">জেলা (District)</label>
+          <select id="districtSelect"></select>
+        </div>
+        <div id="customDistrictWrap" class="hidden">
+          <label for="customDistrict">কাস্টম জেলার স্লাগ (ইংরেজি ছোট হাতের)</label>
+          <input type="text" id="customDistrict" placeholder="যেমন: barishal বা chittagong" />
+        </div>
+        <div>
+          <label for="limitSelect">সর্বোচ্চ ফলাফল</label>
+          <select id="limitSelect">
+            <option value="10">১০ টি</option>
+            <option value="30" selected>৩০ টি</option>
+            <option value="50">৫০ টি</option>
+            <option value="100">১০০ টি</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="vno">ভোটার নম্বর দিয়ে</button>
+        <button class="tab-btn" data-tab="name">নাম দিয়ে সার্চ</button>
+      </div>
+
+      <!-- Voter No Search -->
+      <div id="tab-vno">
+        <div class="grid">
+          <div>
+            <label for="vnoInput">ভোটার নম্বর (কমপক্ষে ৬ সংখ্যা)</label>
+            <input type="text" id="vnoInput" placeholder="যেমন: 751727024684" inputmode="numeric" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Name Search -->
+      <div id="tab-name" class="hidden">
+        <div class="grid">
+          <div>
+            <label for="nameInput">নিজের নাম (ইংরেজিতে)</label>
+            <input type="text" id="nameInput" placeholder="যেমন: bibi rahima" />
+          </div>
+          <div>
+            <label for="fatherInput">বাবার নাম (ইংরেজিতে - অপশনাল)</label>
+            <input type="text" id="fatherInput" placeholder="যেমন: tajul islam" />
+          </div>
+          <div>
+            <label for="motherInput">মায়ের নাম (ইংরেজিতে - অপশনাল)</label>
+            <input type="text" id="motherInput" placeholder="যেমন: fatema" />
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="searchBtn">সার্চ করুন</button>
+        <button class="btn-secondary" id="clearBtn">ক্লিয়ার</button>
+        <span class="settings-toggle" id="settingsToggle">CORS প্রক্সি সেটিংস</span>
+      </div>
+
+      <div class="advanced-box" id="advancedBox">
+        <div class="grid">
+          <div>
+            <label for="proxyMode">কানেকশন মোড (GitHub Pages-এ CORS ব্লক হলে প্রক্সি দিন)</label>
+            <select id="proxyMode">
+              <option value="direct">Direct (সরাসরি)</option>
+              <option value="corsproxy" selected>Proxy: corsproxy.io (রেকমেন্ডেড)</option>
+              <option value="allorigins">Proxy: allorigins.win</option>
+              <option value="custom">কাস্টম প্রক্সি URL</option>
+            </select>
+          </div>
+          <div id="customProxyWrap" class="hidden">
+            <label for="customProxyUrl">কাস্টম প্রক্সি প্রিফিক্স</label>
+            <input type="text" id="customProxyUrl" placeholder="https://your-worker.workers.dev/?" />
+          </div>
+        </div>
+      </div>
+
+      <div class="status-bar" id="statusBar"></div>
+    </div>
+
+    <div id="resultsSection" class="hidden">
+      <div class="result-header">
+        <strong id="resultSummary"></strong>
+        <div class="actions">
+          <button class="btn-secondary" id="toggleJsonBtn">JSON দেখুন</button>
+          <button class="btn-secondary" id="copyJsonBtn">JSON কপি</button>
+        </div>
+      </div>
+      <div id="cardsContainer"></div>
+      <pre id="jsonContainer" class="json-box hidden"></pre>
+    </div>
+  </div>
+
+  <script>
+    const BASE_URL = "https://voter-search-bd.pages.dev/";
+    const FIELD_CODE = { n: "in", f: "if", m: "im" };
+
+    const DISTRICTS = [
+      "noakhali", "dhaka", "chattogram", "barishal", "sylhet", "rajshahi", "khulna", "rangpur", "mymensingh",
+      "bagerhat", "bandarban", "barguna", "bhola", "bogura", "brahmanbaria", "chandpur", "chapainawabganj",
+      "chuadanga", "coxsbazar", "cumilla", "dinajpur", "faridpur", "feni", "gaibandha", "gazipur",
+      "gopalganj", "habiganj", "jamalpur", "jashore", "jhalokati", "jhenaidah", "joypurhat", "khagrachhari",
+      "kishoreganj", "kurigram", "kushtia", "lakshmipur", "lalmonirhat", "madaripur", "magura", "manikganj",
+      "meherpur", "moulvibazar", "munshiganj", "naogaon", "narail", "narayanganj", "narsingdi", "natore",
+      "netrokona", "nilphamari", "pabna", "panchagarh", "patuakhali", "pirojpur", "rajbari", "rangamati",
+      "satkhira", "shariatpur", "sherpur", "sirajganj", "sunamganj", "tangail", "thakurgaon"
+    ];
+
+    const districtSelect = document.getElementById("districtSelect");
+    DISTRICTS.forEach(d => {
+      const opt = document.createElement("option");
+      opt.value = d;
+      opt.textContent = d.charAt(0).toUpperCase() + d.slice(1);
+      districtSelect.appendChild(opt);
+    });
+    const customOpt = document.createElement("option");
+    customOpt.value = "__custom__";
+    customOpt.textContent = "অন্যান্য (নিজে লিখুন)...";
+    districtSelect.appendChild(customOpt);
+
+    const themeBtn = document.getElementById("themeBtn");
+    const savedTheme = localStorage.getItem("voter_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    themeBtn.textContent = savedTheme === "dark" ? "লাইট মোড" : "ডার্ক মোড";
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("voter_theme", next);
+      themeBtn.textContent = next === "dark" ? "লাইট মোড" : "ডার্ক মোড";
+    });
+
+    let activeTab = "vno";
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        document.getElementById("tab-vno").classList.toggle("hidden", activeTab !== "vno");
+        document.getElementById("tab-name").classList.toggle("hidden", activeTab !== "name");
+      });
+    });
+
+    districtSelect.addEventListener("change", () => {
+      document.getElementById("customDistrictWrap").classList.toggle("hidden", districtSelect.value !== "__custom__");
+    });
+
+    document.getElementById("settingsToggle").addEventListener("click", () => {
+      document.getElementById("advancedBox").classList.toggle("open");
+    });
+
+    document.getElementById("proxyMode").addEventListener("change", (e) => {
+      document.getElementById("customProxyWrap").classList.toggle("hidden", e.target.value !== "custom");
+    });
+
+    function setStatus(msg, type = "") {
+      const el = document.getElementById("statusBar");
+      el.textContent = msg;
+      el.className = "status-bar " + type;
+    }
+
+    function buildUrl(path) {
+      const target = BASE_URL + path;
+      const mode = document.getElementById("proxyMode").value;
+      if (mode === "corsproxy") return "https://corsproxy.io/?" + encodeURIComponent(target);
+      if (mode === "allorigins") return "https://api.allorigins.win/raw?url=" + encodeURIComponent(target);
+      if (mode === "custom") {
+        const prefix = document.getElementById("customProxyUrl").value.trim();
+        return prefix ? prefix + encodeURIComponent(target) : target;
+      }
+      return target;
+    }
+
+    async function fetchBytes(path) {
+      const url = buildUrl(path);
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status} (${path})`);
+      return new Uint8Array(await res.arrayBuffer());
+    }
+
+    async function fetchText(path) {
+      const url = buildUrl(path);
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status} (${path})`);
+      return await res.text();
+    }
+
+    function sortKey(f) {
+      const m = f.match(/^([a-z]+)(\d+)\.js$/);
+      if (m) return [m[1], parseInt(m[2], 10), ""];
+      return [f.slice(0, 2), 0, f];
+    }
+
+    function compareKeys(a, b) {
+      if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+      if (a[1] !== b[1]) return a[1] - b[1];
+      if (a[2] !== b[2]) return a[2] < b[2] ? -1 : 1;
+      return 0;
+    }
+
+    const decoder = new TextDecoder("utf-8");
+
+    class VoterBDClient {
+      constructor(district) {
+        this.district = district;
+        this.meta = null;
+        this.index = null;
+        this.chunk = 100;
+        this.total = 0;
+        this._bins = new Map();
+        this._txt = new Map();
+        this._loaded = false;
+      }
+
+      async init() {
+        if (this._loaded) return;
+        setStatus(`${this.district} জেলার ইনডেক্স লোড হচ্ছে...`);
+        const metaName = this.district === "noakhali" ? "meta.js" : `meta-${this.district}.js`;
+        const [rawMeta, rawIndex] = await Promise.all([
+          fetchText(metaName),
+          fetchText(`bundles/index-${this.district}.json`)
+        ]);
+        const eqIdx = rawMeta.indexOf("=");
+        let jsonStr = rawMeta.slice(eqIdx + 1).trim();
+        if (jsonStr.endsWith(";")) jsonStr = jsonStr.slice(0, -1);
+        this.meta = JSON.parse(jsonStr);
+        this.chunk = parseInt(this.meta.chunk || 100, 10);
+        this.total = parseInt(this.meta.total || 0, 10);
+        this.index = JSON.parse(rawIndex);
+        this._loaded = true;
+        document.getElementById("metaInfo").textContent =
+          `${this.district.toUpperCase()} • মোট ভোটার: ${this.total.toLocaleString()}`;
+      }
+
+      async _member(name) {
+        const kind = name[0] === "i" ? name.slice(0, 2) : name[0];
+        const ranges = this.index[kind] || [];
+        const want = sortKey(name);
+        let bf = null;
+        for (const [first, b] of ranges) {
+          if (compareKeys(sortKey(first), want) <= 0) {
+            bf = b;
+          }
+        }
+        if (!bf) return null;
+        if (!this._bins.has(bf)) {
+          setStatus(`ডেটা বান্ডল ডাউনলোড হচ্ছে (${bf})...`);
+          this._bins.set(bf, await fetchBytes("bundles/" + bf));
+        }
+        const buf = this._bins.get(bf);
+        const hlen = parseInt(decoder.decode(buf.subarray(0, 8)), 16);
+        const header = JSON.parse(decoder.decode(buf.subarray(8, 8 + hlen)));
+        const ent = header[name];
+        if (!ent) return null;
+        const [off, ln] = ent;
+        const start = 8 + hlen + off;
+        return buf.subarray(start, start + ln);
+      }
+
+      async _obj(name) {
+        const code = await this._member(name);
+        if (!code) return null;
+        const text = decoder.decode(code);
+        const marker = '"]={';
+        const idx = text.lastIndexOf(marker);
+        if (idx === -1) return null;
+        let jsonStr = text.slice(idx + 3).trim();
+        if (jsonStr.endsWith(";")) jsonStr = jsonStr.slice(0, -1);
+        return JSON.parse(jsonStr);
+      }
+
+      async _rows(name) {
+        if (!this._txt.has(name)) {
+          const code = await this._member(name);
+          let body = "";
+          if (code) {
+            const text = decoder.decode(code);
+            const eqIdx = text.indexOf('="');
+            const lastQ = text.lastIndexOf('"');
+            if (eqIdx !== -1 && lastQ > eqIdx + 1) {
+              const b64 = text.slice(eqIdx + 2, lastQ);
+              const binStr = atob(b64);
+              const bytes = new Uint8Array(binStr.length);
+              for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+              body = pako.inflate(bytes, { to: "string" });
+            }
+          }
+          const rows = body.split("\n").filter(Boolean).map(ln => ln.split("\t"));
+          this._txt.set(name, rows);
+        }
+        return this._txt.get(name);
+      }
+
+      async detail(rid) {
+        const c = Math.floor(rid / this.chunk);
+        const rows = await this._rows(`d${c}.js`);
+        const i = rid - c * this.chunk;
+        if (i >= rows.length) return {};
+        const d = rows[i];
+        return { occupation: d[0] || "", address: d[1] || "" };
+      }
+
+      async record(rid) {
+        const c = Math.floor(rid / this.chunk);
+        const rows = await this._rows(`c${c}.js`);
+        const l = rows[rid - c * this.chunk];
+        if (!l) return null;
+        const a = (this.meta.areas && this.meta.areas[l[0]]) || {};
+        const det = await this.detail(rid);
+        return {
+          id: rid,
+          area_code: l[0],
+          voter_no: l[4],
+          gender: l[1],
+          name_bn: l[3],
+          father_bn: l[5],
+          mother_bn: l[6],
+          name_en: l[10],
+          father_en: l[11],
+          mother_en: l[12],
+          dob: l[7],
+          birth_year: l[8],
+          age: l[9],
+          union_en: a.union_en || "",
+          union_bn: a.union_bn || "",
+          upazila: a.upa || "",
+          ward: a.ward || "",
+          area_bn: a.name || "",
+          post_office: a.post_office || "",
+          occupation: det.occupation || "",
+          address: det.address || ""
+        };
+      }
+
+      async byVoterNo(vno, limit = 30) {
+        const clean = vno.replace(/\D/g, "");
+        if (clean.length < 6) throw new Error("কমপক্ষে ৬ সংখ্যার ভোটার নম্বর দিন।");
+        const vm = await this._obj(`v${clean.slice(0, 6)}.js`);
+        const idSet = new Set();
+        if (vm) {
+          for (const [k, vals] of Object.entries(vm)) {
+            if (k.includes(clean)) {
+              for (const id of vals) idSet.add(id);
+            }
+          }
+        }
+        const ids = Array.from(idSet).sort((a, b) => a - b);
+        const results = [];
+        for (const id of ids.slice(0, limit)) {
+          const rec = await this.record(id);
+          if (rec) results.push(rec);
+        }
+        return { total: ids.length, results, capped: Math.max(0, ids.length - limit) };
+      }
+
+      async _matchFieldTokens(text, field) {
+        const toks = text.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        if (!toks.length) return null;
+        const pref = FIELD_CODE[field];
+        const prefixes = (this.meta.prefixes && this.meta.prefixes[field]) || [];
+        let common = null;
+
+        for (const tok of toks) {
+          const plist = tok.length <= 3
+            ? prefixes.filter(p => p.startsWith(tok) || tok.startsWith(p))
+            : (prefixes.includes(tok.slice(0, 3)) ? [tok.slice(0, 3)] : []);
+
+          const tokIds = new Set();
+          for (const p of plist) {
+            const m = await this._obj(`${pref}-${p}.js`);
+            if (!m) continue;
+            for (const [key, deltas] of Object.entries(m)) {
+              if (!key.startsWith(tok)) continue;
+              let s = 0;
+              for (const d of deltas) {
+                s += d;
+                if (common === null || common.has(s)) {
+                  tokIds.add(s);
+                }
+              }
+            }
+          }
+          common = tokIds;
+          if (common.size === 0) break;
+        }
+        return common || new Set();
+      }
+
+      async searchNames({ name, father, mother }, limit = 30) {
+        const pools = [];
+        if (name && name.trim()) pools.push(await this._matchFieldTokens(name, "n"));
+        if (father && father.trim()) pools.push(await this._matchFieldTokens(father, "f"));
+        if (mother && mother.trim()) pools.push(await this._matchFieldTokens(mother, "m"));
+
+        if (!pools.length) throw new Error("কমপক্ষে একটি নাম (নিজের/বাবার/মায়ের) লিখুন।");
+
+        let finalSet = pools[0];
+        for (let i = 1; i < pools.length; i++) {
+          const next = new Set();
+          for (const id of finalSet) {
+            if (pools[i].has(id)) next.add(id);
+          }
+          finalSet = next;
+        }
+
+        const ids = Array.from(finalSet).sort((a, b) => a - b);
+        const results = [];
+        for (const id of ids.slice(0, limit)) {
+          const rec = await this.record(id);
+          if (rec) results.push(rec);
+        }
+        return { total: ids.length, results, capped: Math.max(0, ids.length - limit) };
+      }
+    }
+
+    const clients = new Map();
+    let lastOutput = null;
+
+    function getSelectedDistrict() {
+      if (districtSelect.value === "__custom__") {
+        return document.getElementById("customDistrict").value.trim().toLowerCase();
+      }
+      return districtSelect.value;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function renderResults(out) {
+      lastOutput = out;
+      const section = document.getElementById("resultsSection");
+      const summary = document.getElementById("resultSummary");
+      const cards = document.getElementById("cardsContainer");
+      const jsonBox = document.getElementById("jsonContainer");
+
+      section.classList.remove("hidden");
+      summary.textContent = `মোট মিল পাওয়া গেছে: ${out.total} টি` +
+        (out.capped > 0 ? ` (প্রথম ${out.results.length} টি দেখানো হচ্ছে)` : "");
+
+      jsonBox.textContent = JSON.stringify(out, null, 2);
+      cards.innerHTML = "";
+
+      if (!out.results.length) {
+        cards.innerHTML = `<div class="result-card">কোনো তথ্য পাওয়া যায়নি। বানান বা জেলা যাচাই করে আবার চেষ্টা করুন।</div>`;
+        return;
+      }
+
+      out.results.forEach(r => {
+        const card = document.createElement("div");
+        card.className = "result-card";
+        card.innerHTML = `
+          <div class="card-top">
+            <div>
+              <div class="voter-name">${escapeHtml(r.name_bn)}</div>
+              <div class="voter-name-en">${escapeHtml(r.name_en)} • ${escapeHtml(r.gender)} • বয়স: ${escapeHtml(r.age)}</div>
+            </div>
+            <div class="vno-tag">${escapeHtml(r.voter_no)}</div>
+          </div>
+          <div class="info-grid">
+            <div class="info-item"><span>বাবা:</span> ${escapeHtml(r.father_bn)} (${escapeHtml(r.father_en)})</div>
+            <div class="info-item"><span>মা:</span> ${escapeHtml(r.mother_bn)} (${escapeHtml(r.mother_en)})</div>
+            <div class="info-item"><span>জন্মতারিখ:</span> ${escapeHtml(r.dob)}</div>
+            <div class="info-item"><span>পেশা:</span> ${escapeHtml(r.occupation || "—")}</div>
+            <div class="info-item"><span>ইউনিয়ন/ওয়ার্ড:</span> ${escapeHtml(r.union_bn)} (ওয়ার্ড ${escapeHtml(r.ward)})</div>
+            <div class="info-item"><span>উপজেলা:</span> ${escapeHtml(r.upazila)}</div>
+            <div class="info-item"><span>এলাকা/পোস্ট:</span> ${escapeHtml(r.area_bn)} ${r.post_office ? "• " + escapeHtml(r.post_office) : ""}</div>
+            <div class="info-item"><span>ঠিকানা:</span> ${escapeHtml(r.address || "—")}</div>
+          </div>
+        `;
+        cards.appendChild(card);
+      });
+    }
+
+    async function runSearch() {
+      const btn = document.getElementById("searchBtn");
+      const district = getSelectedDistrict();
+      if (!district) {
+        setStatus("জেলার নাম সিলেক্ট করুন অথবা লিখুন।", "error");
+        return;
+      }
+
+      const limit = parseInt(document.getElementById("limitSelect").value, 10) || 30;
+      btn.disabled = true;
+
+      try {
+        if (!clients.has(district)) {
+          clients.set(district, new VoterBDClient(district));
+        }
+        const client = clients.get(district);
+        await client.init();
+
+        setStatus("তথ্য খোঁজা হচ্ছে...");
+        let out;
+        if (activeTab === "vno") {
+          const vno = document.getElementById("vnoInput").value.trim();
+          out = await client.byVoterNo(vno, limit);
+        } else {
+          out = await client.searchNames({
+            name: document.getElementById("nameInput").value,
+            father: document.getElementById("fatherInput").value,
+            mother: document.getElementById("motherInput").value
+          }, limit);
+        }
+
+        renderResults(out);
+        setStatus("সার্চ সম্পন্ন হয়েছে।", "ok");
+      } catch (err) {
+        console.error(err);
+        let hint = "";
+        if (err.message.includes("Failed to fetch")) {
+          hint = " — CORS বা নেটওয়ার্ক সমস্যা হতে পারে; 'CORS প্রক্সি সেটিংস' থেকে অন্য প্রক্সি চেষ্টা করুন।";
+        }
+        setStatus("ত্রুটি: " + err.message + hint, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", runSearch);
+    ["vnoInput", "nameInput", "fatherInput", "motherInput"].forEach(id => {
+      document.getElementById(id).addEventListener("keydown", e => {
+        if (e.key === "Enter") runSearch();
+      });
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      ["vnoInput", "nameInput", "fatherInput", "motherInput"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("resultsSection").classList.add("hidden");
+      setStatus("");
+    });
+
+    document.getElementById("toggleJsonBtn").addEventListener("click", () => {
+      const jsonBox = document.getElementById("jsonContainer");
+      const cards = document.getElementById("cardsContainer");
+      const showingJson = !jsonBox.classList.contains("hidden");
+      jsonBox.classList.toggle("hidden", showingJson);
+      cards.classList.toggle("hidden", !showingJson);
+      document.getElementById("toggleJsonBtn").textContent = showingJson ? "JSON দেখুন" : "কার্ড ভিউ দেখুন";
+    });
+
+    document.getElementById("copyJsonBtn").addEventListener("click", async () => {
+      if (!lastOutput) return;
+      await navigator.clipboard.writeText(JSON.stringify(lastOutput, null, 2));
+      setStatus("JSON ক্লিপবোর্ডে কপি করা হয়েছে।", "ok");
+    });
+  </script>
+</body>
+</html>
