@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>চূড়ান্ত ভোটার তালিকা ২০২৫ — ভোটার অনুসন্ধান</title>
+  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+  <style>
+    :root {
+      --bg: #eef4f1;
+      --card: #ffffff;
+      --teal-dark: #0a4f52;
+      --teal-mid: #0d7a5f;
+      --teal-hover: #09634c;
+      --mint-bg: #e7f4ee;
+      --mint-border: #cde5da;
+      --input-bg: #ffffff;
+      --input-border: #d0ddd7;
+      --text: #1a2a27;
+      --muted: #687a75;
+      --placeholder: #9aa8a4;
+      --danger: #dc2626;
+      --shadow: 0 2px 12px rgba(10, 79, 82, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+
+    /* Top Gradient Header — exact match */
+    .hero-header {
+      background: linear-gradient(180deg, #074c54 0%, #0b6d5a 55%, #0e8260 100%);
+      color: #ffffff;
+      text-align: center;
+      padding: 20px 14px 22px;
+    }
+    .hero-header h1 {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: 0.1px;
+    }
+    .hero-header p {
+      font-size: 16.5px;
+      font-weight: 700;
+      opacity: 0.96;
+    }
+
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 14px 12px 0;
+    }
+
+    /* Mint Status / Profile Strip */
+    .profile-strip {
+      background: var(--mint-bg);
+      border: 1px solid var(--mint-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .profile-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .avatar-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #0d7a5f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .avatar-circle svg {
+      width: 19px;
+      height: 19px;
+      fill: #ffffff;
+    }
+    .strip-text {
+      font-size: 13px;
+      color: #145343;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .strip-meta {
+      font-size: 12px;
+      color: #2f6e5c;
+      flex-shrink: 0;
+    }
+
+    /* Main Search Card */
+    .search-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px 14px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 10px;
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #243834;
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      height: 44px;
+      padding: 0 11px;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1.5px solid var(--input-border);
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .field select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23556862' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
+      text-overflow: ellipsis;
+    }
+
+    .field input::placeholder {
+      color: var(--placeholder);
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--teal-mid);
+      box-shadow: 0 0 0 2px rgba(13, 122, 95, 0.12);
+    }
+
+    /* Extra Filter Collapsible Button */
+    .more-filter-btn {
+      width: 100%;
+      background: #f1f7f4;
+      border: 1.5px solid #d5e6de;
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: #0b5d47;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+    .more-filter-btn:active {
+      background: #e4f1eb;
+    }
+
+    .extra-filters {
+      display: none;
+      margin-bottom: 14px;
+      padding-top: 2px;
+    }
+    .extra-filters.open {
+      display: block;
+    }
+
+    /* Action Buttons Row */
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-search {
+      height: 46px;
+      background: var(--teal-mid);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-search:hover { background: var(--teal-hover); }
+    .btn-search:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-clear {
+      height: 46px;
+      background: #f3f6f5;
+      color: #164e3f;
+      border: 1.5px solid #d0ddd7;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .btn-clear:hover { background: #e8efec; }
+
+    /* Info / Sample Note below card */
+    .sample-note {
+      font-size: 14px;
+      color: #135947;
+      font-weight: 600;
+      margin: 4px 2px 12px;
+      line-height: 1.55;
+    }
+    .sample-note.error {
+      color: var(--danger);
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #c5ddd3;
+      border-top-color: var(--teal-mid);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Voter Result Cards */
+    .voter-card {
+      background: var(--card);
+      border: 1px solid #d7e5df;
+      border-left: 4px solid var(--teal-mid);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .vc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding-bottom: 9px;
+      margin-bottom: 9px;
+      border-bottom: 1px solid #e6efeb;
+    }
+
+    .vc-name {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: #0d2b24;
+    }
+    .vc-name-en {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .vc-vno {
+      background: var(--mint-bg);
+      color: #0a5844;
+      border: 1px solid var(--mint-border);
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .vc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px 10px;
+      font-size: 13px;
+    }
+    .vc-item.full {
+      grid-column: 1 / -1;
+    }
+    .vc-lbl {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .vc-val {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .vc-actions {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed #d8e6e0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .mini-btn {
+      background: #f1f7f4;
+      color: #0d5c46;
+      border: 1px solid #cce0d7;
+      border-radius: 7px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .load-more-btn {
+      width: 100%;
+      padding: 11px;
+      background: #ffffff;
+      color: var(--teal-mid);
+      border: 1.5px solid var(--teal-mid);
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 20px;
+        background: #fff;
+        color: #000;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero-header">
+    <h1 id="heroTitle">বরিশাল জেলা – চূড়ান্ত ভোটার তালিকা ২০২৫</h1>
+    <p>নাম বা যেকোন তথ্য দিয়ে সার্চ দাও</p>
+  </header>
+
+  <main class="wrap">
+    <!-- Mint Top Strip -->
+    <div class="profile-strip">
+      <div class="profile-left">
+        <div class="avatar-circle" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+        </div>
+        <div class="strip-text" id="stripStatus">ডেটাবেস প্রস্তুত হচ্ছে...</div>
+      </div>
+      <div class="strip-meta" id="stripCount"></div>
+    </div>
+
+    <!-- Main Search Card -->
+    <section class="search-card">
+      <div class="form-grid">
+        <div class="field">
+          <label for="divisionSelect">বিভাগ</label>
+          <select id="divisionSelect"></select>
+        </div>
+        <div class="field">
+          <label for="districtSelect">জেলা</label>
+          <select id="districtSelect"></select>
+        </div>
+
+        <div class="field">
+          <label for="upazilaSelect">উপজেলা</label>
+          <select id="upazilaSelect"><option value="">সব উপজেলা</option></select>
+        </div>
+        <div class="field">
+          <label for="unionSelect">ইউনিয়ন</label>
+          <select id="unionSelect"><option value="">ইউনিয়ন বেছে নিন</option></select>
+        </div>
+
+        <div class="field">
+          <label for="nameInput">নাম</label>
+          <input type="text" id="nameInput" placeholder="খাদিজা বেগম" />
+        </div>
+        <div class="field">
+          <label for="fatherInput">পিতার নাম</label>
+          <input type="text" id="fatherInput" placeholder="মোঃ জাহাঙ্গীর আলম" />
+        </div>
+
+        <div class="field">
+          <label for="motherInput">মাতার নাম</label>
+          <input type="text" id="motherInput" placeholder="নুর জাহান বেগম" />
+        </div>
+        <div class="field">
+          <label for="wardSelect">ওয়ার্ড</label>
+          <select id="wardSelect"><option value="">সব ওয়ার্ড</option></select>
+        </div>
+      </div>
+
+      <!-- Collapsible Extra Filters -->
+      <button type="button" class="more-filter-btn" id="moreFilterBtn">
+        আরও ফিল্টার (এলাকা, জন্ম তারিখ, লিঙ্গ, ভোটার নম্বর) ▾
+      </button>
+
+      <div class="extra-filters" id="extraFilters">
+        <div class="form-grid">
+          <div class="field">
+            <label for="areaSelect">এলাকা</label>
+            <select id="areaSelect"><option value="">সব এলাকা</option></select>
+          </div>
+          <div class="field">
+            <label for="dobInput">জন্ম তারিখ / সাল</label>
+            <input type="text" id="dobInput" placeholder="যেমন: 1995 বা 15/08/1995" />
+          </div>
+          <div class="field">
+            <label for="genderSelect">লিঙ্গ</label>
+            <select id="genderSelect">
+              <option value="">সব লিঙ্গ</option>
+              <option value="পুরুষ">পুরুষ</option>
+              <option value="মহিলা">মহিলা</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="vnoInput">ভোটার নম্বর</label>
+            <input type="text" id="vnoInput" placeholder="যেমন: 751727024684" inputmode="numeric" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="btn-row">
+        <button type="button" class="btn-search" id="searchBtn">🔍 খুঁজুন</button>
+        <button type="button" class="btn-clear" id="clearBtn">মুছে ফেলুন</button>
+      </div>
+    </section>
+
+    <!-- Status / Sample Banner -->
+    <div class="sample-note" id="resultNote"></div>
+
+    <!-- Results List -->
+    <section id="cardsContainer"></section>
+    <button type="button" class="load-more-btn hidden" id="loadMoreBtn">আরও ফলাফল দেখুন</button>
+  </main>
+
+  <div id="printArea" class="hidden"></div>
+
+  <script>
+    const BASE_URL = "https://voter-search-bd.pages.dev/";
+    const FIELD_CODE = { n: "in", f: "if", m: "im" };
+
+    // 8 Divisions -> 64 Districts
+    const DIVISIONS = [
+      {
+        name: "বরিশাল",
+        districts: [
+          ["barishal", "বরিশাল"], ["barguna", "বরগুনা"], ["bhola", "ভোলা"],
+          ["jhalokati", "ঝালকাঠি"], ["patuakhali", "পটুয়াখালী"], ["pirojpur", "পিরোজপুর"]
+        ]
+      },
+      {
+        name: "চট্টগ্রাম",
+        districts: [
+          ["noakhali", "নোয়াখালী"], ["feni", "ফেনী"], ["chattogram", "চট্টগ্রাম"],
+          ["cumilla", "কুমিল্লা"], ["coxsbazar", "কক্সবাজার"], ["brahmanbaria", "ব্রাহ্মণবাড়িয়া"],
+          ["chandpur", "চাঁদপুর"], ["lakshmipur", "লক্ষ্মীপুর"], ["bandarban", "বান্দরবান"],
+          ["khagrachhari", "খাগড়াছড়ি"], ["rangamati", "রাঙামাটি"]
+        ]
+      },
+      {
+        name: "ঢাকা",
+        districts: [
+          ["dhaka", "ঢাকা"], ["gazipur", "গাজীপুর"], ["narayanganj", "নারায়ণগঞ্জ"],
+          ["narsingdi", "নরসিংদী"], ["tangail", "টাঙ্গাইল"], ["faridpur", "ফরিদপুর"],
+          ["gopalganj", "গোপালগঞ্জ"], ["kishoreganj", "কিশোরগঞ্জ"], ["madaripur", "মাদারীপুর"],
+          ["manikganj", "মানিকগঞ্জ"], ["munshiganj", "মুন্সীগঞ্জ"], ["rajbari", "রাজবাড়ী"],
+          ["shariatpur", "শরীয়তপুর"]
+        ]
+      },
+      {
+        name: "খুলনা",
+        districts: [
+          ["khulna", "খুলনা"], ["jashore", "যশোর"], ["satkhira", "সাতক্ষীরা"],
+          ["bagerhat", "বাগেরহাট"], ["chuadanga", "চুয়াডাঙ্গা"], ["jhenaidah", "ঝিনাইদহ"],
+          ["kushtia", "কুষ্টিয়া"], ["magura", "মাগুরা"], ["meherpur", "মেহেরপুর"],
+          ["narail", "নড়াইল"]
+        ]
+      },
+      {
+        name: "রাজশাহী",
+        districts: [
+          ["rajshahi", "রাজশাহী"], ["bogura", "বগুড়া"], ["pabna", "পাবনা"],
+          ["sirajganj", "সিরাজগঞ্জ"], ["naogaon", "নওগাঁ"], ["natore", "নাটোর"],
+          ["chapainawabganj", "চাঁপাইনবাবগঞ্জ"], ["joypurhat", "জয়পুরহাট"]
+        ]
+      },
+      {
+        name: "রংপুর",
+        districts: [
+          ["rangpur", "রংপুর"], ["dinajpur", "দিনাজপুর"], ["gaibandha", "গাইবান্ধা"],
+          ["kurigram", "কুড়িগ্রাম"], ["lalmonirhat", "লালমনিরহাট"], ["nilphamari", "নীলফামারী"],
+          ["panchagarh", "পঞ্চগড়"], ["thakurgaon", "ঠাকুরগাঁও"]
+        ]
+      },
+      {
+        name: "সিলেট",
+        districts: [
+          ["sylhet", "সিলেট"], ["habiganj", "হবিগঞ্জ"], ["moulvibazar", "মৌলভীবাজার"],
+          ["sunamganj", "সুনামগঞ্জ"]
+        ]
+      },
+      {
+        name: "ময়মনসিংহ",
+        districts: [
+          ["mymensingh", "ময়মনসিংহ"], ["jamalpur", "জামালপুর"], ["netrokona", "নেত্রকোণা"],
+          ["sherpur", "শেরপুর"]
+        ]
+      }
+    ];
+
+    const divisionSelect = document.getElementById("divisionSelect");
+    const districtSelect = document.getElementById("districtSelect");
+
+    DIVISIONS.forEach((div, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = div.name;
+      divisionSelect.appendChild(opt);
+    });
+
+    function populateDistricts(divIdx) {
+      const div = DIVISIONS[divIdx] || DIVISIONS[0];
+      districtSelect.innerHTML = "";
+      div.districts.forEach(([slug, bnName]) => {
+        const opt = document.createElement("option");
+        opt.value = slug;
+        opt.textContent = bnName;
+        districtSelect.appendChild(opt);
+      });
+    }
+
+    function getDistrictBnName() {
+      const opt = districtSelect.options[districtSelect.selectedIndex];
+      return opt ? opt.textContent : "";
+    }
+
+    function bnToEnDigits(str) {
+      return String(str || "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+    }
+
+    function enToBnDigits(str) {
+      return String(str || "").replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    // Improved Bengali -> Latin phonetic variants so names like শরিফ (shorif/sharif), মীম (mim/meem), রহিমা (rohima/rahima) match accurately
+    function bnTokenToLatinVariants(tok) {
+      if (!/[\u0980-\u09FF]/.test(tok)) {
+        const clean = tok.toLowerCase().replace(/[^a-z0-9]/g, "");
+        return clean ? [clean] : [];
+      }
+
+      const commonMap = {
+        "মোঃ": ["md", "mohammad"], "মো.": ["md", "mohammad"], "মোহাম্মদ": ["md", "mohammad", "muhammad"],
+        "মোসাঃ": ["mosa", "mst", "most"], "মোছাঃ": ["mosa", "mst", "most"], "মোসাম্মৎ": ["mst", "most", "mosammat"],
+        "বেগম": ["begum", "begom"], "খাতুন": ["khatun"], "আক্তার": ["akter", "akhter", "aktar"],
+        "ইসলাম": ["islam"], "উদ্দিন": ["uddin", "odin"], "আহমেদ": ["ahmed", "ahmad"],
+        "হোসেন": ["hossain", "hosen", "husain"], "হোসাইন": ["hossain", "hosain"],
+        "রহমান": ["rahman", "rohman"], "মিয়া": ["mia", "miya", "miah"], "আলী": ["ali"],
+        "শেখ": ["sheikh", "sk", "shekh"], "খান": ["khan"], "শরিফ": ["sharif", "shorif", "sarif"],
+        "শরীফ": ["sharif", "shorif", "sarif"], "মীম": ["mim", "meem"], "মিম": ["mim", "meem"],
+        "রহিমা": ["rahima", "rohima"], "খাদিজা": ["khadija", "khadiza"], "ফাতেমা": ["fatema", "fatima"]
+      };
+      if (commonMap[tok]) return commonMap[tok];
+
+      const map = {
+        "অ": "o", "আ": "a", "ই": "i", "ঈ": "i", "উ": "u", "ঊ": "u", "ঋ": "ri",
+        "এ": "e", "ঐ": "oi", "ও": "o", "ঔ": "ou",
+        "া": "a", "ি": "i", "ী": "i", "ু": "u", "ূ": "u", "ৃ": "ri",
+        "ে": "e", "ৈ": "oi", "ো": "o", "ৌ": "ou", "্": "", "ং": "ng", "ঃ": "", "ঁ": "",
+        "ক": "k", "খ": "kh", "গ": "g", "ঘ": "gh", "ঙ": "ng",
+        "চ": "ch", "ছ": "ch", "জ": "j", "ঝ": "jh", "ঞ": "n",
+        "ট": "t", "ঠ": "th", "ড": "d", "ঢ": "dh", "ণ": "n",
+        "ত": "t", "থ": "th", "দ": "d", "ধ": "dh", "ন": "n",
+        "প": "p", "ফ": "f", "ব": "b", "ভ": "bh", "ম": "m",
+        "য": "j", "র": "r", "ল": "l", "শ": "sh", "ষ": "sh", "স": "s", "হ": "h",
+        "ড়": "r", "ঢ়": "rh", "য়": "y", "ৎ": "t"
+      };
+      const consonants = new Set("কখগঘঙচছজঝঞটঠডঢণতথদধনপফবভমযরলশষসহড়ঢ়য়".split(""));
+      const kars = new Set("ািীুূৃেৈোৌ্".split(""));
+
+      function convert(inherentVowel) {
+        let out = "";
+        for (let i = 0; i < tok.length; i++) {
+          const ch = tok[i];
+          const next = tok[i + 1] || "";
+          if (ch === "ক" && next === "্" && tok[i + 2] === "ষ") {
+            out += "kh";
+            i += 2;
+            continue;
+          }
+          if (map[ch] !== undefined) {
+            out += map[ch];
+            if (consonants.has(ch) && next && !kars.has(next) && map[next] !== undefined && consonants.has(next)) {
+              out += inherentVowel;
+            }
+          }
+        }
+        return out.replace(/[^a-z0-9]/g, "");
+      }
+
+      const v1 = convert("o");
+      const v2 = convert("a");
+      const variants = new Set([v1, v2].filter(Boolean));
+      for (const v of Array.from(variants)) {
+        if (v.includes("sh")) variants.add(v.replace(/sh/g, "s"));
+        if (v.includes("bh")) variants.add(v.replace(/bh/g, "v"));
+        if (v.includes("ph")) variants.add(v.replace(/ph/g, "f"));
+        if (v.includes("j")) variants.add(v.replace(/j/g, "z"));
+      }
+      return Array.from(variants);
+    }
+
+    // Smart Auto-CORS Fetch
+    let workingProxy = null;
+    function getProxyUrl(mode, path) {
+      const target = BASE_URL + path;
+      if (mode === "direct") return target;
+      if (mode === "corsproxy") return "https://corsproxy.io/?" + encodeURIComponent(target);
+      if (mode === "allorigins") return "https://api.allorigins.win/raw?url=" + encodeURIComponent(target);
+      return target;
+    }
+
+    async function smartFetch(path, asBytes = false) {
+      const order = workingProxy
+        ? [workingProxy, "direct", "corsproxy", "allorigins"]
+        : ["direct", "corsproxy", "allorigins"];
+      const tried = new Set();
+      let lastErr = null;
+      for (const m of order) {
+        if (tried.has(m)) continue;
+        tried.add(m);
+        try {
+          const res = await fetch(getProxyUrl(m, path));
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          workingProxy = m;
+          return asBytes ? new Uint8Array(await res.arrayBuffer()) : await res.text();
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw new Error(`${lastErr ? lastErr.message : "নেটওয়ার্ক ত্রুটি"} (${path})`);
+    }
+
+    function sortKey(f) {
+      const m = f.match(/^([a-z]+)(\d+)\.js$/);
+      if (m) return [m[1], parseInt(m[2], 10), ""];
+      return [f.slice(0, 2), 0, f];
+    }
+    function compareKeys(a, b) {
+      if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+      if (a[1] !== b[1]) return a[1] - b[1];
+      if (a[2] !== b[2]) return a[2] < b[2] ? -1 : 1;
+      return 0;
+    }
+
+    const decoder = new TextDecoder("utf-8");
+
+    class VoterBDClient {
+      constructor(district) {
+        this.district = district;
+        this.meta = null;
+        this.index = null;
+        this.chunk = 100;
+        this.total = 0;
+        this._bins = new Map();
+        this._txt = new Map();
+        this._loaded = false;
+      }
+
+      async init() {
+        if (this._loaded) return;
+        const metaName = this.district === "noakhali" ? "meta.js" : `meta-${this.district}.js`;
+        const [rawMeta, rawIndex] = await Promise.all([
+          smartFetch(metaName, false),
+          smartFetch(`bundles/index-${this.district}.json`, false)
+        ]);
+        const eqIdx = rawMeta.indexOf("=");
+        let jsonStr = rawMeta.slice(eqIdx + 1).trim();
+        if (jsonStr.endsWith(";")) jsonStr = jsonStr.slice(0, -1);
+        this.meta = JSON.parse(jsonStr);
+        this.chunk = parseInt(this.meta.chunk || 100, 10);
+        this.total = parseInt(this.meta.total || 0, 10);
+        this.index = JSON.parse(rawIndex);
+        this._loaded = true;
+      }
+
+      async _member(name) {
+        const kind = name[0] === "i" ? name.slice(0, 2) : name[0];
+        const ranges = this.index[kind] || [];
+        const want = sortKey(name);
+        let bf = null;
+        for (const [first, b] of ranges) {
+          if (compareKeys(sortKey(first), want) <= 0) bf = b;
+        }
+        if (!bf) return null;
+        if (!this._bins.has(bf)) {
+          setNote(`ডেটা লোড হচ্ছে (${bf})...`, false, true);
+          this._bins.set(bf, await smartFetch("bundles/" + bf, true));
+        }
+        const buf = this._bins.get(bf);
+        const hlen = parseInt(decoder.decode(buf.subarray(0, 8)), 16);
+        const header = JSON.parse(decoder.decode(buf.subarray(8, 8 + hlen)));
+        const ent = header[name];
+        if (!ent) return null;
+        const [off, ln] = ent;
+        const start = 8 + hlen + off;
+        return buf.subarray(start, start + ln);
+      }
+
+      async _obj(name) {
+        const code = await this._member(name);
+        if (!code) return null;
+        const text = decoder.decode(code);
+        const idx = Math.max(text.lastIndexOf('"]={'), text.lastIndexOf('"]=['));
+        if (idx === -1) return null;
+        let jsonStr = text.slice(idx + 3).trim();
+        if (jsonStr.endsWith(";")) jsonStr = jsonStr.slice(0, -1);
+        return JSON.parse(jsonStr);
+      }
+
+      async _rows(name) {
+        if (!this._txt.has(name)) {
+          const code = await this._member(name);
+          let body = "";
+          if (code) {
+            const text = decoder.decode(code);
+            const eqIdx = text.indexOf('="');
+            const lastQ = text.lastIndexOf('"');
+            if (eqIdx !== -1 && lastQ > eqIdx + 1) {
+              const b64 = text.slice(eqIdx + 2, lastQ);
+              const binStr = atob(b64);
+              const bytes = new Uint8Array(binStr.length);
+              for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+              body = pako.inflate(bytes, { to: "string" });
+            }
+          }
+          this._txt.set(name, body.split("\n").filter(Boolean).map(ln => ln.split("\t")));
+        }
+        return this._txt.get(name);
+      }
+
+      async detail(rid) {
+        const c = Math.floor(rid / this.chunk);
+        const rows = await this._rows(`d${c}.js`);
+        const i = rid - c * this.chunk;
+        if (i >= rows.length) return { occupation: "", address: "" };
+        const d = rows[i];
+        return { occupation: d[0] || "", address: d[1] || "" };
+      }
+
+      async record(rid, withDetail = true) {
+        const c = Math.floor(rid / this.chunk);
+        const rows = await this._rows(`c${c}.js`);
+        const l = rows[rid - c * this.chunk];
+        if (!l) return null;
+        const a = (this.meta.areas && this.meta.areas[l[0]]) || {};
+        const det = withDetail ? await this.detail(rid) : { occupation: "", address: "" };
+        return {
+          id: rid,
+          area_code: l[0],
+          voter_no: l[4],
+          gender: l[1],
+          name_bn: l[3],
+          father_bn: l[5],
+          mother_bn: l[6],
+          name_en: l[10],
+          father_en: l[11],
+          mother_en: l[12],
+          dob: l[7],
+          birth_year: l[8],
+          age: l[9],
+          union_en: a.union_en || "",
+          union_bn: a.union_bn || "",
+          upazila: a.upa || "",
+          ward: a.ward || "",
+          area_bn: a.name || "",
+          post_office: a.post_office || "",
+          occupation: det.occupation,
+          address: det.address
+        };
+      }
+
+      async byVoterNoIds(vno) {
+        const clean = bnToEnDigits(vno).replace(/\D/g, "");
+        if (clean.length < 6) throw new Error("কমপক্ষে ৬ সংখ্যার ভোটার নম্বর দিন।");
+        const vm = await this._obj(`v${clean.slice(0, 6)}.js`);
+        const idSet = new Set();
+        if (vm) {
+          for (const [k, vals] of Object.entries(vm)) {
+            if (k.includes(clean)) {
+              for (const id of vals) idSet.add(id);
+            }
+          }
+        }
+        return idSet;
+      }
+
+      async byYearIds(year) {
+        const data = await this._obj(`y${year}.js`);
+        const idSet = new Set();
+        if (!data) return idSet;
+        if (Array.isArray(data)) {
+          let s = 0;
+          for (const d of data) { s += d; idSet.add(s); }
+        } else if (typeof data === "object") {
+          for (const vals of Object.values(data)) {
+            if (!Array.isArray(vals)) continue;
+            let s = 0;
+            for (const d of vals) { s += d; idSet.add(s); }
+          }
+        }
+        return idSet;
+      }
+
+      async matchField(text, field) {
+        const rawToks = text.trim().split(/\s+/).filter(Boolean);
+        if (!rawToks.length) return null;
+        const pref = FIELD_CODE[field];
+        const prefixes = (this.meta.prefixes && this.meta.prefixes[field]) || [];
+        let common = null;
+
+        for (const rawTok of rawToks) {
+          const variants = bnTokenToLatinVariants(rawTok);
+          if (!variants.length) continue;
+
+          const tokIds = new Set();
+          for (const v of variants) {
+            const plist = v.length <= 3
+              ? prefixes.filter(p => p.startsWith(v) || v.startsWith(p))
+              : (prefixes.includes(v.slice(0, 3)) ? [v.slice(0, 3)] : []);
+
+            for (const p of plist) {
+              const m = await this._obj(`${pref}-${p}.js`);
+              if (!m) continue;
+              for (const [key, deltas] of Object.entries(m)) {
+                if (!key.startsWith(v)) continue;
+                let s = 0;
+                for (const d of deltas) {
+                  s += d;
+                  if (common === null || common.has(s)) tokIds.add(s);
+                }
+              }
+            }
+          }
+          common = tokIds;
+          if (common.size === 0) break;
+        }
+        return common || new Set();
+      }
+    }
+
+    const clients = new Map();
+    let currentClient = null;
+    let matchedIds = [];
+    let renderedCount = 0;
+    let currentCursor = 0;
+
+    function setNote(msg, isError = false, loading = false) {
+      const el = document.getElementById("resultNote");
+      el.className = "sample-note" + (isError ? " error" : "");
+      el.innerHTML = loading ? `<span class="spinner"></span>${escapeHtml(msg)}` : escapeHtml(msg);
+    }
+
+    function populateUpazilas(meta) {
+      const areas = Object.values(meta.areas || {});
+      const upazilas = Array.from(new Set(areas.map(a => a.upa).filter(Boolean))).sort();
+      const sel = document.getElementById("upazilaSelect");
+      sel.innerHTML = `<option value="">সব উপজেলা</option>`;
+      upazilas.forEach(u => {
+        const opt = document.createElement("option");
+        opt.value = u;
+        opt.textContent = u;
+        sel.appendChild(opt);
+      });
+      populateUnions(meta);
+    }
+
+    function populateUnions(meta) {
+      const upa = document.getElementById("upazilaSelect").value;
+      const areas = Object.values(meta.areas || {}).filter(a => !upa || a.upa === upa);
+      const unions = Array.from(new Set(areas.map(a => a.union_bn || a.union_en).filter(Boolean))).sort();
+      const sel = document.getElementById("unionSelect");
+      sel.innerHTML = `<option value="">ইউনিয়ন বেছে নিন (${enToBnDigits(unions.length)})</option>`;
+      unions.forEach(u => {
+        const opt = document.createElement("option");
+        opt.value = u;
+        opt.textContent = u;
+        sel.appendChild(opt);
+      });
+      populateWardsAndAreas(meta);
+    }
+
+    function populateWardsAndAreas(meta) {
+      const upa = document.getElementById("upazilaSelect").value;
+      const union = document.getElementById("unionSelect").value;
+      const areas = Object.values(meta.areas || {}).filter(a =>
+        (!upa || a.upa === upa) &&
+        (!union || a.union_bn === union || a.union_en === union)
+      );
+
+      const wards = Array.from(new Set(areas.map(a => String(a.ward || "")).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const wSel = document.getElementById("wardSelect");
+      wSel.innerHTML = `<option value="">সব ওয়ার্ড</option>`;
+      wards.forEach(w => {
+        const opt = document.createElement("option");
+        opt.value = w;
+        opt.textContent = "ওয়ার্ড " + enToBnDigits(w);
+        wSel.appendChild(opt);
+      });
+
+      const areaNames = Array.from(new Set(areas.map(a => a.name).filter(Boolean))).sort();
+      const aSel = document.getElementById("areaSelect");
+      aSel.innerHTML = `<option value="">সব এলাকা (${enToBnDigits(areaNames.length)})</option>`;
+      areaNames.forEach(n => {
+        const opt = document.createElement("option");
+        opt.value = n;
+        opt.textContent = n;
+        aSel.appendChild(opt);
+      });
+    }
+
+    function createVoterCard(r) {
+      const card = document.createElement("div");
+      card.className = "voter-card";
+      card.innerHTML = `
+        <div class="vc-top">
+          <div>
+            <div class="vc-name">${escapeHtml(r.name_bn)}</div>
+            <div class="vc-name-en">${escapeHtml(r.name_en)} • ${escapeHtml(r.gender || "—")} • বয়স: ${enToBnDigits(r.age || "—")}</div>
+          </div>
+          <div class="vc-vno" title="ক্লিক করে কপি করুন">${escapeHtml(r.voter_no)}</div>
+        </div>
+        <div class="vc-grid">
+          <div class="vc-item"><span class="vc-lbl">পিতার নাম</span><span class="vc-val">${escapeHtml(r.father_bn)}</span></div>
+          <div class="vc-item"><span class="vc-lbl">মাতার নাম</span><span class="vc-val">${escapeHtml(r.mother_bn)}</span></div>
+          <div class="vc-item"><span class="vc-lbl">জন্ম তারিখ</span><span class="vc-val">${escapeHtml(r.dob || "—")}</span></div>
+          <div class="vc-item"><span class="vc-lbl">পেশা</span><span class="vc-val">${escapeHtml(r.occupation || "—")}</span></div>
+          <div class="vc-item"><span class="vc-lbl">ইউনিয়ন / ওয়ার্ড</span><span class="vc-val">${escapeHtml(r.union_bn)} (ওয়ার্ড ${enToBnDigits(r.ward)})</span></div>
+          <div class="vc-item"><span class="vc-lbl">উপজেলা</span><span class="vc-val">${escapeHtml(r.upazila)}</span></div>
+          <div class="vc-item full"><span class="vc-lbl">ভোটার এলাকা ও ঠিকানা</span><span class="vc-val">${escapeHtml(r.area_bn)}${r.address ? " — " + escapeHtml(r.address) : ""}</span></div>
+        </div>
+        <div class="vc-actions">
+          <button type="button" class="mini-btn copy-btn">তথ্য কপি</button>
+          <button type="button" class="mini-btn print-btn">স্লিপ প্রিন্ট</button>
+        </div>
+      `;
+
+      card.querySelector(".vc-vno").addEventListener("click", async () => {
+        await navigator.clipboard.writeText(r.voter_no);
+        document.getElementById("stripStatus").textContent = `ভোটার নং ${r.voter_no} কপি হয়েছে`;
+      });
+
+      card.querySelector(".copy-btn").addEventListener("click", async () => {
+        const txt = `নাম: ${r.name_bn}\nভোটার নং: ${r.voter_no}\nপিতা: ${r.father_bn}\nমাতা: ${r.mother_bn}\nজন্ম তারিখ: ${r.dob}\nপেশা: ${r.occupation}\nএলাকা: ${r.area_bn}\nঠিকানা: ${r.address}\nইউনিয়ন: ${r.union_bn}, ওয়ার্ড: ${r.ward}, উপজেলা: ${r.upazila}`;
+        await navigator.clipboard.writeText(txt);
+        document.getElementById("stripStatus").textContent = "ভোটারের তথ্য কপি করা হয়েছে";
+      });
+
+      card.querySelector(".print-btn").addEventListener("click", () => {
+        const pa = document.getElementById("printArea");
+        pa.classList.remove("hidden");
+        pa.innerHTML = `
+          <div style="border:2px solid #000; padding:18px; max-width:500px; margin:0 auto; font-family:sans-serif;">
+            <h2 style="text-align:center; margin-bottom:4px;">ভোটার তথ্য স্লিপ</h2>
+            <p style="text-align:center; font-size:13px; margin-bottom:12px; border-bottom:1px solid #000; padding-bottom:8px;">
+              ${escapeHtml(getDistrictBnName())} জেলা | উপজেলা: ${escapeHtml(r.upazila)}
+            </p>
+            <table style="width:100%; border-collapse:collapse; font-size:14px;">
+              <tr><td style="padding:5px 0; width:36%;"><strong>ভোটার নম্বর:</strong></td><td><strong>${escapeHtml(r.voter_no)}</strong></td></tr>
+              <tr><td style="padding:5px 0;"><strong>নাম:</strong></td><td>${escapeHtml(r.name_bn)}</td></tr>
+              <tr><td style="padding:5px 0;"><strong>পিতা:</strong></td><td>${escapeHtml(r.father_bn)}</td></tr>
+              <tr><td style="padding:5px 0;"><strong>মাতা:</strong></td><td>${escapeHtml(r.mother_bn)}</td></tr>
+              <tr><td style="padding:5px 0;"><strong>জন্ম তারিখ:</strong></td><td>${escapeHtml(r.dob)} (${escapeHtml(r.gender)})</td></tr>
+              <tr><td style="padding:5px 0;"><strong>পেশা:</strong></td><td>${escapeHtml(r.occupation || "—")}</td></tr>
+              <tr><td style="padding:5px 0;"><strong>ইউনিয়ন / ওয়ার্ড:</strong></td><td>${escapeHtml(r.union_bn)} — ওয়ার্ড ${escapeHtml(r.ward)}</td></tr>
+              <tr><td style="padding:5px 0;"><strong>এলাকা:</strong></td><td>${escapeHtml(r.area_bn)}</td></tr>
+              <tr><td style="padding:5px 0;"><strong>ঠিকানা:</strong></td><td>${escapeHtml(r.address || "—")}</td></tr>
+            </table>
+          </div>
+        `;
+        window.print();
+        pa.classList.add("hidden");
+      });
+
+      return card;
+    }
+
+    async function loadDistrict(showSample = true) {
+      const slug = districtSelect.value;
+      const bnName = getDistrictBnName();
+      document.getElementById("heroTitle").textContent = `${bnName} জেলা – চূড়ান্ত ভোটার তালিকা ২০২৫`;
+      document.getElementById("stripStatus").textContent = `${bnName} জেলা লোড হচ্ছে...`;
+      document.getElementById("stripCount").textContent = "";
+      document.getElementById("cardsContainer").innerHTML = "";
+      document.getElementById("loadMoreBtn").classList.add("hidden");
+
+      try {
+        if (!clients.has(slug)) clients.set(slug, new VoterBDClient(slug));
+        const client = clients.get(slug);
+        await client.init();
+        currentClient = client;
+
+        document.getElementById("stripStatus").textContent = `${bnName} জেলা প্রস্তুত`;
+        document.getElementById("stripCount").textContent = `মোট ${enToBnDigits(client.total.toLocaleString("en-IN"))} ভোটার`;
+        populateUpazilas(client.meta);
+
+        if (showSample && client.total > 0) {
+          setNote("নমুনা ভোটার লোড হচ্ছে...", false, true);
+          const sample = await client.record(0, true);
+          if (sample) {
+            const areaTitle = sample.area_bn || sample.union_bn || bnName;
+            setNote(`নমুনা হিসেবে ${areaTitle}-এর ১ জন ভোটার দেখানো হচ্ছে — উপরে সার্চ করলেই তোমার ফলাফল আসবে`);
+            document.getElementById("cardsContainer").innerHTML = "";
+            document.getElementById("cardsContainer").appendChild(createVoterCard(sample));
+          }
+        }
+        return client;
+      } catch (err) {
+        document.getElementById("stripStatus").textContent = "লোড ব্যর্থ হয়েছে";
+        setNote("ডেটা লোড করতে সমস্যা হয়েছে: " + err.message, true);
+        return null;
+      }
+    }
+
+    function matchesFilters(rec) {
+      const fUpa = document.getElementById("upazilaSelect").value;
+      const fUnion = document.getElementById("unionSelect").value;
+      const fWard = document.getElementById("wardSelect").value;
+      const fArea = document.getElementById("areaSelect").value;
+      const fGender = document.getElementById("genderSelect").value;
+      const fDob = bnToEnDigits(document.getElementById("dobInput").value).trim();
+
+      if (fUpa && rec.upazila !== fUpa) return false;
+      if (fUnion && rec.union_bn !== fUnion && rec.union_en !== fUnion) return false;
+      if (fWard && String(rec.ward) !== fWard) return false;
+      if (fArea && rec.area_bn !== fArea) return false;
+      if (fGender && !String(rec.gender || "").includes(fGender)) return false;
+      if (fDob) {
+        const dobNorm = bnToEnDigits(rec.dob || "");
+        const yrNorm = bnToEnDigits(rec.birth_year || "");
+        if (!dobNorm.includes(fDob) && !yrNorm.includes(fDob)) return false;
+      }
+      return true;
+    }
+
+    async function loadNextBatch() {
+      const limit = 20;
+      const container = document.getElementById("cardsContainer");
+      const loadMoreBtn = document.getElementById("loadMoreBtn");
+      let added = 0;
+      let checked = 0;
+
+      while (currentCursor < matchedIds.length && added < limit && checked < 700) {
+        const rid = matchedIds[currentCursor++];
+        checked++;
+        const rec = await currentClient.record(rid, false);
+        if (!rec || !matchesFilters(rec)) continue;
+        const det = await currentClient.detail(rid);
+        rec.occupation = det.occupation;
+        rec.address = det.address;
+        container.appendChild(createVoterCard(rec));
+        added++;
+        renderedCount++;
+      }
+
+      if (renderedCount === 0 && currentCursor >= matchedIds.length) {
+        setNote("কোনো ভোটার পাওয়া যায়নি। নামের বানান (বাংলা বা ইংরেজি) অথবা ফিল্টার পরিবর্তন করে চেষ্টা করুন।", true);
+      } else {
+        setNote(`মোট ${enToBnDigits(renderedCount)} জন ভোটার দেখানো হচ্ছে (মোট মিল: ${enToBnDigits(matchedIds.length)} জন)`);
+      }
+
+      loadMoreBtn.classList.toggle("hidden", currentCursor >= matchedIds.length);
+    }
+
+    async function runSearch() {
+      const btn = document.getElementById("searchBtn");
+      btn.disabled = true;
+      document.getElementById("loadMoreBtn").classList.add("hidden");
+
+      try {
+        if (!currentClient || currentClient.district !== districtSelect.value) {
+          const c = await loadDistrict(false);
+          if (!c) return;
+        }
+
+        const name = document.getElementById("nameInput").value.trim();
+        const father = document.getElementById("fatherInput").value.trim();
+        const mother = document.getElementById("motherInput").value.trim();
+        const vno = bnToEnDigits(document.getElementById("vnoInput").value).replace(/\D/g, "");
+        const dobRaw = bnToEnDigits(document.getElementById("dobInput").value).trim();
+        const yearMatch = dobRaw.match(/\b(19\d{2}|20\d{2})\b/);
+
+        setNote("তথ্য খোঁজা হচ্ছে...", false, true);
+        const pools = [];
+
+        if (vno.length >= 6) pools.push(await currentClient.byVoterNoIds(vno));
+        if (name) pools.push(await currentClient.matchField(name, "n"));
+        if (father) pools.push(await currentClient.matchField(father, "f"));
+        if (mother) pools.push(await currentClient.matchField(mother, "m"));
+        if (yearMatch && pools.length === 0) {
+          pools.push(await currentClient.byYearIds(yearMatch[1]));
+        }
+
+        if (!pools.length) {
+          setNote("খোঁজার জন্য কমপক্ষে নাম, পিতার নাম, মাতার নাম, জন্মসাল বা ভোটার নম্বর দিন।", true);
+          return;
+        }
+
+        let finalSet = pools[0];
+        for (let i = 1; i < pools.length; i++) {
+          const next = new Set();
+          for (const id of finalSet) {
+            if (pools[i].has(id)) next.add(id);
+          }
+          finalSet = next;
+        }
+
+        matchedIds = Array.from(finalSet).sort((a, b) => a - b);
+        renderedCount = 0;
+        currentCursor = 0;
+        document.getElementById("cardsContainer").innerHTML = "";
+        await loadNextBatch();
+      } catch (err) {
+        console.error(err);
+        setNote("ত্রুটি: " + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // Event Listeners
+    divisionSelect.addEventListener("change", () => {
+      populateDistricts(divisionSelect.value);
+      loadDistrict(true);
+    });
+
+    districtSelect.addEventListener("change", () => loadDistrict(true));
+
+    document.getElementById("upazilaSelect").addEventListener("change", () => {
+      if (currentClient && currentClient.meta) populateUnions(currentClient.meta);
+    });
+
+    document.getElementById("unionSelect").addEventListener("change", () => {
+      if (currentClient && currentClient.meta) populateWardsAndAreas(currentClient.meta);
+    });
+
+    document.getElementById("moreFilterBtn").addEventListener("click", () => {
+      const box = document.getElementById("extraFilters");
+      const open = box.classList.toggle("open");
+      document.getElementById("moreFilterBtn").textContent =
+        `আরও ফিল্টার (এলাকা, জন্ম তারিখ, লিঙ্গ, ভোটার নম্বর) ${open ? "▴" : "▾"}`;
+    });
+
+    document.getElementById("searchBtn").addEventListener("click", runSearch);
+    document.getElementById("loadMoreBtn").addEventListener("click", async () => {
+      setNote("আরও ফলাফল লোড হচ্ছে...", false, true);
+      await loadNextBatch();
+    });
+
+    ["nameInput", "fatherInput", "motherInput", "dobInput", "vnoInput"].forEach(id => {
+      document.getElementById(id).addEventListener("keydown", e => {
+        if (e.key === "Enter") runSearch();
+      });
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      ["nameInput", "fatherInput", "motherInput", "dobInput", "vnoInput"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      ["upazilaSelect", "unionSelect", "wardSelect", "areaSelect", "genderSelect"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      if (currentClient && currentClient.meta) populateUpazilas(currentClient.meta);
+      loadDistrict(true);
+    });
+
+    // Initial Load (Barishal default, matching screenshot)
+    populateDistricts(0);
+    loadDistrict(true);
+  </script>
+</body>
+</html>
